@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3d5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="釣況紀錄">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>釣況紀錄</title>
+  <link rel="manifest" href="log.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/log.css">
+  <script type="module" src="js/ui-log.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>釣況紀錄</h1>
+    <p id="bar-sub" class="sub">開始、釣獲、結束三個鍵就記完一段</p>
+  </header>
+
+  <div id="update" class="update" hidden>
+    <button id="btn-update" type="button">有新版本，按這裡更新</button>
+  </div>
+
+  <main>
+    <div id="notices"></div>
+
+    <!-- 主畫面 -->
+    <section id="v-home" class="view">
+      <div id="cur" class="card cur"></div>
+      <div id="home-btns"></div>
+      <div class="card">
+        <h2 id="today-title">今天</h2>
+        <ul id="today" class="items"></ul>
+      </div>
+      <nav class="nav3">
+        <button class="btn" type="button" data-go="v-list">全部紀錄</button>
+        <button class="btn" type="button" data-go="v-io">匯出與備份</button>
+        <button class="btn" type="button" data-go="v-help">設定與說明</button>
+      </nav>
+    </section>
+
+    <!-- 開始一段 -->
+    <section id="v-start" class="view" hidden>
+      <div class="card">
+        <h2>開始一段</h2>
+        <p id="start-when" class="note"></p>
+        <div class="field" data-list="method"><label for="in-method">釣法</label><input id="in-method" autocomplete="off" enterkeyhint="done"><div class="chips"></div></div>
+        <div class="field" data-list="rig"><label for="in-rig">釣組</label><input id="in-rig" autocomplete="off" enterkeyhint="done"><div class="chips"></div></div>
+        <div class="field" data-list="terrain"><label for="in-terrain">地形</label><input id="in-terrain" autocomplete="off" enterkeyhint="done"><div class="chips"></div></div>
+        <div class="field"><label for="in-flow">流速（手動，節，可以不填）</label><input id="in-flow" inputmode="decimal" autocomplete="off" placeholder="例如 0.8"></div>
+        <p id="start-err" class="alert" hidden></p>
+        <p class="gps"><span class="gps-text"></span></p>
+        <button id="btn-start-ok" class="btn primary" type="button">確定開始</button>
+        <button class="btn" type="button" data-cancel>取消</button>
+      </div>
+    </section>
+
+    <!-- 釣獲 -->
+    <section id="v-catch" class="view" hidden>
+      <div class="card">
+        <h2>釣到什麼魚？</h2>
+        <p id="catch-when" class="note"></p>
+        <div id="species" class="grid2"></div>
+        <div class="field"><label for="in-species">新魚種</label><input id="in-species" autocomplete="off" enterkeyhint="done"></div>
+        <button id="btn-catch-ok" class="btn primary" type="button">記下新魚種</button>
+        <p class="gps"><span class="gps-text"></span></p>
+        <button class="btn" type="button" data-cancel>取消</button>
+      </div>
+    </section>
+
+    <!-- 結束確認 -->
+    <section id="v-end" class="view" hidden>
+      <div class="card">
+        <h2 id="end-title">結束這一段？</h2>
+        <p id="end-when" class="note"></p>
+        <p class="gps"><span class="gps-text"></span></p>
+        <button id="btn-end-ok" class="btn primary" type="button">結束</button>
+        <button class="btn" type="button" data-cancel>取消</button>
+      </div>
+    </section>
+
+    <!-- 量浪 -->
+    <section id="v-wave" class="view" hidden>
+      <div class="card">
+        <h2>量浪</h2>
+        <p id="wave-for" class="note"></p>
+        <ol class="steps">
+          <li>手機螢幕朝上，頂端朝向船頭。</li>
+          <li>平放在船艙地板，盡量靠近船的中線。</li>
+          <li>量的時候不要碰手機，也不要讓它滑動。</li>
+        </ol>
+        <fieldset class="seg">
+          <legend>面向船頭時，竿子在船的哪一邊</legend>
+          <label><input type="radio" name="side" value="left"><span>左邊</span></label>
+          <label><input type="radio" name="side" value="right"><span>右邊</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>量多久</legend>
+          <label><input type="radio" name="dur" value="120"><span>2 分鐘</span></label>
+          <label><input type="radio" name="dur" value="180"><span>3 分鐘</span></label>
+        </fieldset>
+        <p class="note">一道浪超過 10 秒時，選 3 分鐘。</p>
+        <button id="btn-sensor" class="btn primary" type="button">1. 開啟感測器</button>
+        <button id="btn-measure" class="btn primary" type="button" disabled>2. 開始量</button>
+        <div id="wave-run" hidden>
+          <p id="countdown" class="big">2:00</p>
+          <p class="center">量測中，請不要碰手機。</p>
+          <p id="wave-info" class="note center"></p>
+          <p id="lock-note" class="note" hidden>量的時候螢幕不能關：請到「設定 → 螢幕顯示與亮度 → 自動鎖定」，改成 5 分鐘。</p>
+          <button id="btn-wave-cancel" class="btn" type="button">取消量測</button>
+        </div>
+        <div id="wave-result"></div>
+        <button id="btn-wave-back" class="btn" type="button" data-cancel>回到紀錄</button>
+      </div>
+    </section>
+
+    <!-- 全部紀錄 -->
+    <section id="v-list" class="view" hidden>
+      <div class="card">
+        <h2>全部紀錄</h2>
+        <p class="note">點一段可以修改時間、內容，或刪除。</p>
+        <div id="all"></div>
+      </div>
+      <button class="btn" type="button" data-cancel>回到主畫面</button>
+    </section>
+
+    <!-- 修改一段 -->
+    <section id="v-edit" class="view" hidden>
+      <div class="card">
+        <h2 id="edit-title">修改</h2>
+        <div class="field"><label for="ed-start">開始時間</label><input id="ed-start" type="datetime-local"></div>
+        <div class="field"><label for="ed-end">結束時間</label><input id="ed-end" type="datetime-local"></div>
+        <div class="field" data-list="method"><label for="ed-method">釣法</label><input id="ed-method" autocomplete="off"><div class="chips"></div></div>
+        <div class="field" data-list="rig"><label for="ed-rig">釣組</label><input id="ed-rig" autocomplete="off"><div class="chips"></div></div>
+        <div class="field" data-list="terrain"><label for="ed-terrain">地形</label><input id="ed-terrain" autocomplete="off"><div class="chips"></div></div>
+        <div class="field"><label for="ed-flow">流速（手動，節）</label><input id="ed-flow" inputmode="decimal" autocomplete="off"></div>
+        <div id="ed-info" class="info"></div>
+        <h2>這一段的釣獲</h2>
+        <div id="ed-catches"></div>
+        <p id="edit-err" class="alert" hidden></p>
+        <button id="btn-edit-save" class="btn primary" type="button">儲存修改</button>
+        <button id="btn-edit-refetch" class="btn" type="button">重新查海況</button>
+        <button id="btn-edit-del" class="btn danger" type="button">刪除這一段</button>
+        <button class="btn" type="button" data-back>返回</button>
+      </div>
+    </section>
+
+    <!-- 匯出與備份 -->
+    <section id="v-io" class="view" hidden>
+      <div class="card">
+        <h2>匯出到電腦</h2>
+        <p>匯出兩個 CSV 檔，Excel 可以直接開：</p>
+        <ul class="steps">
+          <li>段落表：每段一列，海況、潮汐、釣組都在這裡。</li>
+          <li>釣獲表：每條魚一列，用「段落編號」對到段落表。</li>
+        </ul>
+        <p id="io-pending" class="alert" hidden></p>
+        <button id="btn-export" class="btn primary" type="button">匯出 CSV</button>
+        <p class="note">按下後出現分享選單，可以選 AirDrop、LINE，或「儲存到檔案」。</p>
+        <p id="io-last-export" class="note"></p>
+      </div>
+      <div class="card">
+        <h2>海況補資料</h2>
+        <p id="io-ocean" class="note"></p>
+        <button id="btn-fetch" class="btn" type="button">現在補資料</button>
+      </div>
+      <div class="card">
+        <h2>備份與還原</h2>
+        <p>刪掉主畫面圖示會連紀錄一起刪掉，換手機也帶不過去。請定期備份，把備份檔存到「檔案」或傳到電腦。</p>
+        <button id="btn-backup" class="btn primary" type="button">備份</button>
+        <p id="io-last-backup" class="note"></p>
+        <label class="btn filebtn">從備份還原<input id="in-restore" type="file" accept=".json,application/json"></label>
+        <p class="note">還原會用備份檔取代手機上的全部紀錄，按下去之前會再問一次。</p>
+        <div id="io-broken"></div>
+      </div>
+      <button class="btn" type="button" data-cancel>回到主畫面</button>
+    </section>
+
+    <!-- 設定與說明 -->
+    <section id="v-help" class="view" hidden>
+      <div class="card">
+        <h2>選單管理</h2>
+        <p class="note">點 × 從選單刪掉打錯的項目。已經存進紀錄的文字不會跟著改，要改請到「全部紀錄」改那一筆。</p>
+        <div id="lists"></div>
+      </div>
+      <div class="card">
+        <h2>潮汐怎麼算</h2>
+        <ul class="steps">
+          <li>漲幾分：前一次乾潮到下一次滿潮的時間平均切成 10 份，走到第幾份就是漲幾分。退潮同理。</li>
+          <li>滿潮、乾潮的時間來自 Open-Meteo 的海面高度，格點約 8 公里，和氣象署潮汐表的差距需要進一步查證。</li>
+          <li>潮名用月相算，不需要網路：新月或滿月的前 1 天到後 3 天是大潮；上弦或下弦當天到後 3 天是小潮；其他是中潮。</li>
+          <li>這個規則和氣象署 7 個測站 31 天的「潮差：大、中、小」比對，85.7% 的天數相同，不同的都只差一級。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>海況從哪裡來</h2>
+        <ul class="steps">
+          <li>浪、湧浪、流、風、海面高度：<a href="https://open-meteo.com/">Open-Meteo</a>，免費，不用帳號。</li>
+          <li>流和海面高度：E.U. Copernicus Marine Service Information（Météo-France SMOC）。</li>
+          <li>送出去的位置先四捨五入到約 1 公里，保護你的釣點。手機裡存的仍是完整的 GPS 位置。</li>
+          <li>模型流速是海面的流，和釣組實際受到的相對流速不同，對照時不能直接當成誤差。</li>
+          <li>方向一律寫「從哪裡來」：北風是從北邊吹來的風，北流是從北邊流過來的水，漂流也一樣。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>這支手機</h2>
+        <p id="help-storage" class="note"></p>
+        <p class="note">紀錄只存在這支手機的這個主畫面圖示裡。Safari 裡開的同一個網址，紀錄是分開的。</p>
+      </div>
+      <button class="btn" type="button" data-cancel>回到主畫面</button>
+    </section>
+  </main>
+</body>
+</html>

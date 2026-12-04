@@ -1,0 +1,75 @@
+/* 釣況紀錄頁：沿用 app.css 的大字、大按鈕、高對比 */
+:root { --ok: #0a6b2e; --danger: #a4161a; }
+@media (prefers-color-scheme: dark) { :root { --ok: #7ee2a0; --danger: #ff8a8a; } }
+
+.update { background: var(--warn-bg); padding: 0 16px; }
+.update button {
+  width: 100%; min-height: 52px; border: 0; background: transparent;
+  color: var(--warn-fg); font: inherit; font-weight: 800;
+}
+
+.notice { margin: 14px 0 0; }
+.notice .btn { margin-top: 8px; min-height: 52px; }
+
+/* 目前這一段 */
+.cur h2 { font-size: 1.3rem; }
+.cur .state { font-size: 1.6rem; font-weight: 800; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.cur .line { margin: 4px 0; font-weight: 700; overflow-wrap: anywhere; }
+.cur .line.muted { font-weight: 400; color: var(--muted); }
+.pill {
+  display: inline-block; padding: 0 10px; margin-right: 6px; border-radius: 999px;
+  border: 2px solid var(--line); font-size: 0.85rem; font-weight: 700; line-height: 1.6;
+}
+.pill.big { border-color: var(--pri); background: var(--pri); color: var(--pri-fg); }
+
+.btn.huge { min-height: 96px; font-size: 1.6rem; }
+.row2 { display: flex; gap: 10px; }
+.row2 .btn { flex: 1 1 0; }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.nav3 { display: grid; grid-template-columns: 1fr; gap: 0; margin-bottom: 20px; }
+
+/* 清單 */
+.items { list-style: none; margin: 0; padding: 0; }
+.items li { border-top: 1px solid var(--line); }
+.items li:first-child { border-top: 0; }
+.items button {
+  display: block; width: 100%; padding: 12px 0; border: 0; background: transparent;
+  color: var(--fg); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent;
+}
+.items .t1 { font-weight: 800; }
+.items .t2 { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.day { margin: 16px 0 4px; font-size: 1rem; }
+.empty { color: var(--muted); }
+
+/* 輸入欄位與選單按鈕 */
+.field { margin: 14px 0 0; }
+.field label { display: block; font-weight: 700; margin-bottom: 6px; }
+.field input {
+  width: 100%; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--fg); font: inherit; font-size: 1.1rem;
+}
+.field input:focus { outline: 3px solid var(--pri); outline-offset: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  min-height: 48px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--fg); font: inherit; font-weight: 700; max-width: 100%;
+  overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+.chip.on { border-color: var(--pri); background: var(--pri); color: var(--pri-fg); }
+.chip .x { margin-left: 8px; font-weight: 800; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.grid2 .btn { margin-top: 0; min-height: 72px; font-size: 1.25rem; overflow-wrap: anywhere; }
+
+.gps { margin: 14px 0 0; font-weight: 700; }
+.gps .ok { color: var(--ok); }
+.info { margin-top: 14px; font-size: 0.9rem; }
+.info p { margin: 4px 0; }
+.catch-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; flex-wrap: wrap; }
+.catch-row .field { flex: 1 1 140px; margin: 0; }
+.catch-row .btn { flex: 0 0 auto; width: auto; padding: 0 16px; margin: 0; min-height: 56px; }
+
+.filebtn { display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; }
+.list-block { margin-top: 12px; }
+.list-block h3 { margin: 0 0 4px; font-size: 1rem; }
