@@ -300,7 +300,7 @@ function renderCur() {
     html = `<h2>第 ${segNo(open.id)} 段　進行中</h2>
       <p class="state">${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}　<small>從 ${hhmm(open.start.t)} 開始</small></p>
       <p class="line">${esc([open.method, open.rig, open.terrain].filter(Boolean).join('｜') || '沒填釣法、釣組、地形')}</p>
-      <p class="line">${tidePill(today)}　${tide ? `現在 ${tide.label}` : '潮汐：海況補到後才算得出漲退'}</p>
+      <p class="line">${tidePill(today)}　${tide ? `現在 ${esc(tide.label)}` : '潮汐：海況補到後才算得出漲退'}</p>
       ${seaLine(open) ? `<p class="line">${esc(seaLine(open))}</p>` : ''}
       <p class="line">釣獲 ${cs.length} 條${cs.length ? `：${esc(Object.entries(bySp).map(([k, v]) => `${k} ${v}`).join('、'))}` : ''}</p>
       <p class="line muted">${esc(pos)}｜${esc(oceanText(open))}</p>`;

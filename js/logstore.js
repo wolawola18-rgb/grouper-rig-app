@@ -20,6 +20,37 @@ export function emptyState() {
   };
 }
 
+// ── 讀取時逐筆檢查格式（手機裡的資料或別人給的備份檔都一樣）──
+// 格式不對就整份拒絕：壞資料一旦存進手機，每次打開都會出錯；也擋掉藏在文字欄位裡的網頁程式碼
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const numOrNull = (v) => v == null || isNum(v);
+const isStr = (v) => typeof v === 'string';
+const SEG_ID = /^\d{8}-\d{2,}$/;
+const CATCH_ID = /^\d{8}-\d{2,}-\d+$/;
+const isPos = (p) => p == null || (typeof p === 'object' && isNum(p.lat) && isNum(p.lon) && isNum(p.acc) && isNum(p.t));
+const STATUSES = ['待補', '已補', '補不到'];
+const QUALITIES = ['好', '普通', '不好'];
+
+function validSeg(g) {
+  if (!g || typeof g !== 'object' || !isStr(g.id) || !SEG_ID.test(g.id)) return false;
+  if (!g.start || !isNum(g.start.t) || !isPos(g.start.pos)) return false;
+  if (g.end != null && (!isNum(g.end.t) || !isPos(g.end.pos))) return false;
+  if (!['method', 'rig', 'terrain'].every((k) => isStr(g[k])) || !numOrNull(g.flowManual)) return false;
+  const w = g.wave;
+  if (w != null && !(isNum(w.A) && isNum(w.T) && isNum(w.R) && isNum(w.waves) && QUALITIES.includes(w.quality) && isNum(w.t))) return false;
+  const o = g.ocean;
+  if (!o || !STATUSES.includes(o.status) || (o.reason != null && !isStr(o.reason))) return false;
+  if (o.status === '已補') {
+    if (!['waveH', 'waveT', 'swellH', 'swellT', 'curKn', 'curDir', 'windKn', 'windDir'].every((k) => numOrNull(o[k]))) return false;
+    if (!isNum(o.fetchedAt) || !o.grid || !isNum(o.grid.lat) || !isNum(o.grid.lon)) return false;
+    if (!Array.isArray(o.extremes) || !o.extremes.every((e) => e && isNum(e.t) && isNum(e.h) && (e.type === '滿潮' || e.type === '乾潮'))) return false;
+    if (!o.ranges || typeof o.ranges !== 'object' || !Object.entries(o.ranges).every(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && numOrNull(v))) return false;
+  }
+  return true;
+}
+const validCatch = (c) => !!c && isStr(c.id) && CATCH_ID.test(c.id) && isStr(c.segId) && SEG_ID.test(c.segId) && isNum(c.t) && isPos(c.pos) && isStr(c.species);
+const validOption = (x) => !!x && isStr(x.text) && isNum(x.last) && isNum(x.count);
+
 // raw：手機裡存的文字。讀不懂時回傳空白紀錄和原因，呼叫端要先把原本的文字另存，不能覆蓋
 export function loadState(raw) {
   if (raw == null) return { state: emptyState(), error: null };
@@ -29,10 +60,20 @@ export function loadState(raw) {
   if (o.v !== STATE_VERSION) return { state: emptyState(), error: `紀錄的版本（v${o.v}）和這一版 APP 不同` };
   const s = emptyState();
   if (!Array.isArray(o.segments) || !Array.isArray(o.catches)) return { state: s, error: '手機裡的紀錄讀不懂' };
+  const lists = o.lists || {};
+  if (!o.segments.every(validSeg) || !o.catches.every(validCatch)
+    || !LISTS.every((k) => lists[k] == null || (Array.isArray(lists[k]) && lists[k].every(validOption)))) {
+    return { state: emptyState(), error: '紀錄的格式不對' };
+  }
   s.segments = o.segments;
   s.catches = o.catches;
-  for (const k of LISTS) if (Array.isArray(o.lists && o.lists[k])) s.lists[k] = o.lists[k];
-  Object.assign(s.settings, o.settings || {});
+  for (const k of LISTS) if (Array.isArray(lists[k])) s.lists[k] = lists[k];
+  // 設定值不對就用預設值，不用整份拒絕
+  const st = o.settings || {};
+  if (st.rodSide === 'left' || st.rodSide === 'right') s.settings.rodSide = st.rodSide;
+  if (st.dur === 120 || st.dur === 180) s.settings.dur = st.dur;
+  if (isNum(st.lastExport)) s.settings.lastExport = st.lastExport;
+  if (isNum(st.lastBackup)) s.settings.lastBackup = st.lastBackup;
   s.openId = s.segments.some((g) => g.id === o.openId) ? o.openId : null;
   return { state: s, error: null };
 }
