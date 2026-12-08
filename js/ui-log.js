@@ -2,7 +2,7 @@
 import {
   loadState, serialize, startSegment, endSegment, addCatch, openSegment, setPosition, setWave, setOcean,
   needsOcean, editSegment, editCatch, deleteSegment, deleteCatch, listOptions, lastValue, removeOption,
-  segmentRows, catchRows, SEG_COLUMNS, CATCH_COLUMNS, reminderDue, fmtTime, normText, REMIND_DAYS,
+  segmentRows, catchRows, SEG_COLUMNS, CATCH_COLUMNS, reminderDue, fmtTime, normText, REMIND_DAYS, oceanText,
 } from './logstore.js';
 import { fetchOcean } from './ocean.js';
 import { toCSV } from './csv.js';
@@ -275,13 +275,6 @@ function seaLine(seg) {
   if (fm || fo) parts.push(`流 ${[fm, fo].filter(Boolean).join('、')}`);
   if (o && o.windKn != null) parts.push(`風 ${num(o.windKn)} 節${o.windDir != null ? ` 從${compass8(o.windDir)}` : ''}`);
   return parts.join('｜');
-}
-
-function oceanText(seg) {
-  const o = seg.ocean;
-  if (o.status === '已補') return o.port ? `海況：已補（原地查不到，取自${o.port.name}，相距 ${o.port.distKm} 公里）` : '海況：已補';
-  if (o.status === '補不到') return `海況：補不到（${o.reason}）`;
-  return seg.start.pos ? '海況：待補' : '海況：等定位';
 }
 
 function renderCur() {

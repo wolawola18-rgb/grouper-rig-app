@@ -2,7 +2,7 @@
 // 所有函式直接修改傳入的 state，不碰畫面、不碰儲存，方便用 node --test 測試
 import { twDate, lunarDay, tideName } from './moon.js';
 import { findExtremes, tideAt, dayRange } from './tide.js';
-import { drift, fromDir, compass8 } from './geo.js';
+import { drift, distM, fromDir, compass8 } from './geo.js';
 
 export const STATE_VERSION = 1;
 const DAY = 86400000, TW = 8 * 3600000;
@@ -212,6 +212,18 @@ export function setOcean(s, id, p, fetchedAt) {
     curKn: p.curKn, curDir: p.curDir, windKn: p.windKn, windDir: p.windDir,
     extremes: findExtremes(p.series), ranges,
   };
+}
+
+// 畫面上的海況狀態。已補時一律寫 Open-Meteo 實際用的格點，距離是開始位置到格點（改查港口時也一樣）
+export function oceanText(seg) {
+  const o = seg.ocean;
+  if (o.status === '已補') {
+    const port = o.port ? `原地查不到，改查${o.port.name}；` : '';
+    const far = seg.start.pos ? `，離開始位置 ${Math.round(distM(seg.start.pos, o.grid) / 100) / 10} 公里` : '';
+    return `海況：已補（${port}模型格點 ${o.grid.lat}, ${o.grid.lon}${far}）`;
+  }
+  if (o.status === '補不到') return `海況：補不到（${o.reason}）`;
+  return seg.start.pos ? '海況：待補' : '海況：等定位';
 }
 
 export function markOceanFail(s, id, reason) {

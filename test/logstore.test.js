@@ -4,6 +4,7 @@ import {
   emptyState, loadState, serialize, startSegment, endSegment, addCatch, openSegment,
   setPosition, setWave, setOcean, markOceanFail, needsOcean, editSegment, deleteSegment, deleteCatch,
   listOptions, lastValue, removeOption, segmentRows, catchRows, SEG_COLUMNS, CATCH_COLUMNS, reminderDue,
+  oceanText,
 } from '../js/logstore.js';
 
 const H = 3600000, MIN = 60000;
@@ -225,6 +226,30 @@ test('補海況：改查港口時記下港口；匯出有「海況取自港口�
   const back = loadState(serialize(s));
   assert.equal(back.error, null);
   assert.deepEqual(back.state.segments[0].ocean.port, { name: '臺北港', distKm: 19 });
+});
+
+test('海況文字：已補時一律寫模型格點和離開始位置的距離', () => {
+  const s = emptyState();
+  // 2026-12-08 使用者截圖的那一段：高雄市區，Open-Meteo 回傳的格點是 22.5417, 120.2917
+  const a = startSegment(s, { t: tw(D, 6), ...base }).seg;
+  setPosition(s, { kind: 'start', id: a.id }, { lat: 22.57957, lon: 120.31353, acc: 9, t: tw(D, 6) });
+  setOcean(s, a.id, { ...parsed(tw('2026-12-02', 0)), grid: { lat: 22.5417, lon: 120.2917 } }, tw(D, 6, 1));
+  assert.equal(oceanText(a), '海況：已補（模型格點 22.5417, 120.2917，離開始位置 4.8 公里）');
+  // 改查港口時：寫港口名稱，距離一樣算開始位置到模型格點
+  const b = startSegment(s, { t: tw(D, 9), ...base }).seg;
+  setPosition(s, { kind: 'start', id: b.id }, { lat: 25.0478, lon: 121.517, acc: 8, t: tw(D, 9) });
+  setOcean(s, b.id, { ...parsed(tw('2026-12-02', 0)), port: { name: '臺北港', distKm: 19 } }, tw(D, 9, 1));
+  assert.equal(oceanText(b), '海況：已補（原地查不到，改查臺北港；模型格點 25.2083, 121.9584，離開始位置 47.9 公里）');
+});
+
+test('海況文字：待補、等定位、補不到', () => {
+  const s = emptyState();
+  const a = startSegment(s, { t: tw(D, 6), ...base }).seg;
+  assert.equal(oceanText(a), '海況：等定位');
+  setPosition(s, { kind: 'start', id: a.id }, { lat: 25.1, lon: 121.9, acc: 8, t: tw(D, 6) });
+  assert.equal(oceanText(a), '海況：待補');
+  markOceanFail(s, a.id, '原地和最近的港口（王功漁港）都查不到這個時間的資料');
+  assert.equal(oceanText(a), '海況：補不到（原地和最近的港口（王功漁港）都查不到這個時間的資料）');
 });
 
 test('量浪：除了上下起伏（最高三分之一），也存中間值和平均，匯出各一欄', () => {
