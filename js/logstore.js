@@ -43,6 +43,7 @@ function validSeg(g) {
   if (o.status === '已補') {
     if (!['waveH', 'waveT', 'swellH', 'swellT', 'curKn', 'curDir', 'windKn', 'windDir'].every((k) => numOrNull(o[k]))) return false;
     if (!isNum(o.fetchedAt) || !o.grid || !isNum(o.grid.lat) || !isNum(o.grid.lon)) return false;
+    if (o.port != null && !(typeof o.port === 'object' && isStr(o.port.name) && isNum(o.port.distKm))) return false;
     if (!Array.isArray(o.extremes) || !o.extremes.every((e) => e && isNum(e.t) && isNum(e.h) && (e.type === '滿潮' || e.type === '乾潮'))) return false;
     if (!o.ranges || typeof o.ranges !== 'object' || !Object.entries(o.ranges).every(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && numOrNull(v))) return false;
   }
@@ -204,7 +205,8 @@ export function setOcean(s, id, p, fetchedAt) {
   const ranges = {};
   for (const d of new Set(p.series.map((x) => twDate(x.t)))) ranges[d] = dayRange(p.series, d);
   seg.ocean = {
-    status: '已補', fetchedAt, grid: p.grid,
+    // port：原地查不到浪，改查最近港口時才有值
+    status: '已補', fetchedAt, grid: p.grid, port: p.port ? { name: p.port.name, distKm: p.port.distKm } : null,
     waveH: p.waveH, waveT: p.waveT, swellH: p.swellH, swellT: p.swellT,
     curKn: p.curKn, curDir: p.curDir, windKn: p.windKn, windDir: p.windDir,
     extremes: findExtremes(p.series), ranges,
@@ -284,7 +286,7 @@ export function segmentRows(s) {
       method: g.method, rig: g.rig, terrain: g.terrain, flowManual: g.flowManual, wave: g.wave,
       waveH: o.waveH ?? null, waveT: o.waveT ?? null, swellH: o.swellH ?? null, swellT: o.swellT ?? null,
       curKn: o.curKn ?? null, curDir: o.curDir ?? null, windKn: o.windKn ?? null, windDir: o.windDir ?? null,
-      grid: o.grid || null, status: g.ocean.status, reason: g.ocean.reason || null, fetchedAt: o.fetchedAt || null,
+      grid: o.grid || null, port: o.port || null, status: g.ocean.status, reason: g.ocean.reason || null, fetchedAt: o.fetchedAt || null,
       ...tideInfo(g, g.start.t),
       drift: g.end && g.start.pos && g.end.pos ? drift(g.start.pos, g.end.pos, g.end.t - g.start.t) : null,
       catchCount: count[g.id] || 0,
@@ -355,6 +357,9 @@ export const SEG_COLUMNS = [
   { label: '結束精度（公尺）', get: (r) => pv(r.endPos, 'acc') },
   { label: '模型格點緯度', get: (r) => (r.grid ? r.grid.lat : null) },
   { label: '模型格點經度', get: (r) => (r.grid ? r.grid.lon : null) },
+  // 有值代表原地查不到浪，海況改用這個港口的；分析時可以篩掉
+  { label: '海況取自港口', get: (r) => (r.port ? r.port.name : null) },
+  { label: '開始位置到港口（公里）', get: (r) => (r.port ? r.port.distKm : null) },
   { label: '海況狀態', get: (r) => r.status },
   { label: '海況說明', get: (r) => r.reason },
   { label: '海況抓取時間', get: (r) => fmtTime(r.fetchedAt) },

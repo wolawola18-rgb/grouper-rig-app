@@ -1,6 +1,7 @@
 // Open-Meteo 海況：組查詢網址、解析回應、抓資料
 // 2026-12-03 實際查詢確認：可跨網域呼叫、wind_speed_unit=kn 讓流速也改用節、start_date／end_date 查得到過去的日期
 import { roundCoord } from './geo.js';
+import { nearestPort } from './ports.js';
 
 const H = 3600000, TW = 8 * H, DAY = 24 * H;
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -47,11 +48,13 @@ export function parseOcean(marine, wind, startMs) {
   const anySea = series.some((p) => p.h != null);
   const anyWave = (hm.wave_height || []).some((v) => Number.isFinite(v));
   r.ok = idx >= 0 && (anySea || anyWave);
+  // 整段時間一小時的浪都沒有：這一格不在海上（內陸或河口），不是某個小時剛好缺資料
+  r.hasWave = anyWave;
   return r;
 }
 
-// 抓資料。網路斷掉會丟出錯誤（呼叫端標成「待補」）；伺服器回錯誤時回傳 ok: false（標成「補不到」）
-export async function fetchOcean(pos, startMs, endMs, fetchFn = fetch) {
+// 查一個位置。網路斷掉或伺服器故障會丟出錯誤；伺服器拒絕請求時回傳 { ok: false, reason }
+async function fetchAt(pos, startMs, endMs, fetchFn) {
   const u = oceanUrls(pos, startMs, endMs);
   const res = await fetchFn(u.marine);
   // 伺服器暫時故障：丟出錯誤，維持待補，下次再試
@@ -64,4 +67,16 @@ export async function fetchOcean(pos, startMs, endMs, fetchFn = fetch) {
     if (w.ok) wind = await w.json();
   } catch { /* 風的資料抓不到時，海況照樣存 */ }
   return parseOcean(marine, wind, startMs);
+}
+
+// 抓資料。網路斷掉會丟出錯誤（呼叫端標成「待補」）；伺服器回錯誤時回傳 ok: false（標成「補不到」）
+// 原地整段時間都沒有浪的資料時，改查最近的港口，回傳值多一個 port: { name, distKm }
+export async function fetchOcean(pos, startMs, endMs, fetchFn = fetch) {
+  const here = await fetchAt(pos, startMs, endMs, fetchFn);
+  if (here.reason || here.hasWave) return here;
+  const port = nearestPort(pos);
+  const there = await fetchAt(port, startMs, endMs, fetchFn);
+  if (there.reason) return there;
+  if (!there.ok) return { ok: false, reason: `原地和最近的港口（${port.name}）都查不到這個時間的資料` };
+  return { ...there, port: { name: port.name, distKm: port.distKm } };
 }

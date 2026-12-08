@@ -99,3 +99,63 @@ test('解析：風的資料壞掉時，海況照樣有值，風速留空', () =>
   assert.equal(r.windKn, null);
   assert.equal(r.waveH, 0.9);
 });
+
+// ── 原地查不到浪（人在內陸或河口）：改查最近的港口 ──
+const TAIPEI = { lat: 25.0478, lon: 121.517 };
+const allNull = (m, keys) => { const c = structuredClone(m); for (const k of keys) c.hourly[k] = c.hourly[k].map(() => null); return c; };
+// 台北市區的實際情況：有海面高度和流，浪全是空的
+const riverMarine = allNull(marine, ['wave_height', 'wave_period', 'swell_wave_height', 'swell_wave_period']);
+const landMarine = allNull(marine, Object.keys(marine.hourly).filter((k) => k !== 'time'));
+
+// 原地（緯度 25.05）回 here，其他位置（港口）回 port；風一律正常
+const byPlace = (here, port, calls) => async (url) => {
+  calls.push(url);
+  if (!url.includes('marine-api')) return { ok: true, status: 200, json: async () => wind };
+  const r = new URL(url).searchParams.get('latitude') === '25.05' ? here : port;
+  if (r instanceof Error) throw r;
+  return { ok: true, status: 200, json: async () => r };
+};
+const marineCalls = (calls) => calls.filter((u) => u.includes('marine-api'));
+
+test('解析：hasWave 表示整段時間裡有沒有任何一小時的浪', () => {
+  assert.equal(parseOcean(marine, wind, tw('2026-12-03T06:00')).hasWave, true);
+  assert.equal(parseOcean(riverMarine, wind, tw('2026-12-03T06:00')).hasWave, false);
+});
+
+test('改查港口：原地浪全是空的，改查最近的港口，並記下港口名稱和距離', async () => {
+  const calls = [];
+  const r = await fetchOcean(TAIPEI, tw('2026-12-03T06:00'), tw('2026-12-03T07:00'), byPlace(riverMarine, marine, calls));
+  assert.equal(r.ok, true);
+  assert.equal(r.waveH, 0.9);
+  assert.equal(r.port.name, '臺北港');
+  assert.ok(r.port.distKm >= 18 && r.port.distKm <= 20);
+  const m = marineCalls(calls);
+  assert.equal(m.length, 2);
+  const q = new URL(m[1]).searchParams;
+  assert.deepEqual([q.get('latitude'), q.get('longitude')], ['25.15', '121.37']);
+});
+
+test('改查港口：原地什麼都查不到（內陸）也改查港口', async () => {
+  const calls = [];
+  const r = await fetchOcean(TAIPEI, tw('2026-12-03T06:00'), tw('2026-12-03T07:00'), byPlace(landMarine, marine, calls));
+  assert.equal(r.ok, true);
+  assert.equal(r.port.name, '臺北港');
+});
+
+test('改查港口：原地有浪就不查港口，也不記港口', async () => {
+  const calls = [];
+  const r = await fetchOcean(TAIPEI, tw('2026-12-03T06:00'), tw('2026-12-03T07:00'), byPlace(marine, landMarine, calls));
+  assert.equal(r.ok, true);
+  assert.equal(r.port, undefined);
+  assert.equal(marineCalls(calls).length, 1);
+});
+
+test('改查港口：港口也查不到時標成補不到，說明寫出港口名稱', async () => {
+  const r = await fetchOcean(TAIPEI, tw('2026-12-03T06:00'), tw('2026-12-03T07:00'), byPlace(landMarine, landMarine, []));
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /臺北港/);
+});
+
+test('改查港口：查港口時網路斷掉，丟出錯誤，維持待補', async () => {
+  await assert.rejects(fetchOcean(TAIPEI, tw('2026-12-03T06:00'), tw('2026-12-03T07:00'), byPlace(landMarine, new TypeError('Failed to fetch'), [])));
+});

@@ -279,7 +279,7 @@ function seaLine(seg) {
 
 function oceanText(seg) {
   const o = seg.ocean;
-  if (o.status === '已補') return '海況：已補';
+  if (o.status === '已補') return o.port ? `海況：已補（原地查不到，取自${o.port.name}，相距 ${o.port.distKm} 公里）` : '海況：已補';
   if (o.status === '補不到') return `海況：補不到（${o.reason}）`;
   return seg.start.pos ? '海況：待補' : '海況：等定位';
 }

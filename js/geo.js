@@ -3,12 +3,18 @@ const R = 6371008.8; // 地球平均半徑（公尺）
 const NM = 1852; // 1 浬（公尺）
 const rad = (d) => (d * Math.PI) / 180;
 
+// 兩點之間的大圓距離（公尺）
+export function distM(a, b) {
+  const p1 = rad(a.lat), p2 = rad(b.lat), dp = p2 - p1, dl = rad(b.lon - a.lon);
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 // 從 a 漂到 b，花了 ms 毫秒。回傳距離（公尺）、速度（節）、方向（往哪裡去，0 度是正北，順時針）
 export function drift(a, b, ms) {
   if (!a || !b || !(ms > 0)) return null;
-  const p1 = rad(a.lat), p2 = rad(b.lat), dp = p2 - p1, dl = rad(b.lon - a.lon);
-  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-  const dist = 2 * R * Math.asin(Math.sqrt(h));
+  const p1 = rad(a.lat), p2 = rad(b.lat), dl = rad(b.lon - a.lon);
+  const dist = distM(a, b);
   const y = Math.sin(dl) * Math.cos(p2);
   const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
   // 移動距離比兩次定位的誤差還小時，方向只是 GPS 雜訊（例如下錨），留空

@@ -1,6 +1,6 @@
 // Service worker：預先存好網頁用到的所有檔案，沒有網路也能從主畫面圖示開啟。
 // VERSION 和 PRECACHE 由 tools/stamp-sw.js 產生，改了任何檔案、commit 前都要跑一次。
-const VERSION = 'c25e28252224';
+const VERSION = '3baf60a960e6';
 const PRECACHE = [
   './css/app.css',
   './css/log.css',
@@ -13,6 +13,7 @@ const PRECACHE = [
   './js/model.js',
   './js/moon.js',
   './js/ocean.js',
+  './js/ports.js',
   './js/sanchai.js',
   './js/sea.js',
   './js/tail.js',

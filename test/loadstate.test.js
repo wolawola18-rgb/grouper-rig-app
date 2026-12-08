@@ -45,3 +45,14 @@ test('時間不是數字、編號格式不對、魚種不是文字：整份拒�
     assert.match(loadState(tamper(bad)).error, /格式不對/, String(bad));
   }
 });
+
+test('海況取自港口：名稱不是文字或距離不是數字，整份拒絕', () => {
+  for (const bad of [
+    (o) => { o.segments[0].ocean.port = { name: { x: 1 }, distKm: 3 }; },
+    (o) => { o.segments[0].ocean.port = { name: '高雄港', distKm: '3' }; },
+    (o) => { o.segments[0].ocean.port = '高雄港'; },
+  ]) {
+    assert.match(loadState(tamper(bad)).error, /格式不對/, String(bad));
+  }
+  assert.equal(loadState(tamper((o) => { o.segments[0].ocean.port = { name: '高雄港', distKm: 3 }; })).error, null);
+});

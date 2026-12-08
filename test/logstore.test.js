@@ -204,3 +204,25 @@ test('提醒：有紀錄而且 14 天沒匯出或備份', () => {
   s.settings.lastExport = tw(D, 7) + 10 * 24 * H;
   assert.equal(reminderDue(s, tw(D, 7) + 15 * 24 * H), false);
 });
+
+test('補海況：改查港口時記下港口；匯出有「海況取自港口」和距離，沒改查時留空', () => {
+  const s = emptyState();
+  const a = startSegment(s, { t: tw(D, 6), ...base }).seg;
+  setPosition(s, { kind: 'start', id: a.id }, { lat: 25.0478, lon: 121.517, acc: 8, t: tw(D, 6) });
+  setOcean(s, a.id, { ...parsed(tw('2026-12-02', 0)), port: { name: '臺北港', distKm: 19 } }, tw(D, 6, 1));
+  const b = startSegment(s, { t: tw(D, 9), ...base }).seg;
+  setPosition(s, { kind: 'start', id: b.id }, { lat: 25.1, lon: 121.9, acc: 8, t: tw(D, 9) });
+  setOcean(s, b.id, parsed(tw('2026-12-02', 0)), tw(D, 9, 1));
+  assert.deepEqual(a.ocean.port, { name: '臺北港', distKm: 19 });
+  assert.equal(b.ocean.port, null);
+  const rows = segmentRows(s);
+  const col = (label, r) => SEG_COLUMNS.find((c) => c.label === label).get(r);
+  assert.equal(col('海況取自港口', rows[0]), '臺北港');
+  assert.equal(col('開始位置到港口（公里）', rows[0]), 19);
+  assert.equal(col('海況取自港口', rows[1]), null);
+  assert.equal(col('開始位置到港口（公里）', rows[1]), null);
+  // 存檔再讀回來，港口還在
+  const back = loadState(serialize(s));
+  assert.equal(back.error, null);
+  assert.deepEqual(back.state.segments[0].ocean.port, { name: '臺北港', distKm: 19 });
+});
