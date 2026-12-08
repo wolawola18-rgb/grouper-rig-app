@@ -226,3 +226,30 @@ test('補海況：改查港口時記下港口；匯出有「海況取自港口�
   assert.equal(back.error, null);
   assert.deepEqual(back.state.segments[0].ocean.port, { name: '臺北港', distKm: 19 });
 });
+
+test('量浪：除了上下起伏（最高三分之一），也存中間值和平均，匯出各一欄', () => {
+  const s = emptyState();
+  const seg = startSegment(s, { t: tw(D, 6), ...base }).seg;
+  setWave(s, seg.id, { ok: true, A: 0.81, Hmed: 0.723, Hmean: 0.736, T: 5.04, R: 4, waves: 22, quality: '好' }, tw(D, 6, 10));
+  assert.equal(seg.wave.Hmed, 0.723);
+  assert.equal(seg.wave.Hmean, 0.736);
+  const row = segmentRows(s)[0];
+  const col = (label) => SEG_COLUMNS.find((c) => c.label === label).get(row);
+  assert.equal(col('量浪上下起伏（公尺）'), 0.81);
+  assert.equal(col('量浪中間值（公尺）'), 0.72);
+  assert.equal(col('量浪平均（公尺）'), 0.74);
+  const back = loadState(serialize(s));
+  assert.equal(back.error, null);
+  assert.equal(back.state.segments[0].wave.Hmed, 0.723);
+});
+
+test('量浪：舊紀錄沒有中間值和平均，照常讀取，匯出留空', () => {
+  const s = emptyState();
+  const seg = startSegment(s, { t: tw(D, 6), ...base }).seg;
+  seg.wave = { A: 1.2, T: 6.5, R: 4, waves: 15, quality: '好', t: tw(D, 6, 10) };
+  const back = loadState(serialize(s));
+  assert.equal(back.error, null);
+  const row = segmentRows(back.state)[0];
+  assert.equal(SEG_COLUMNS.find((c) => c.label === '量浪中間值（公尺）').get(row), null);
+  assert.equal(SEG_COLUMNS.find((c) => c.label === '量浪平均（公尺）').get(row), null);
+});

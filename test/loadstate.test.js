@@ -56,3 +56,10 @@ test('海況取自港口：名稱不是文字或距離不是數字，整份拒�
   }
   assert.equal(loadState(tamper((o) => { o.segments[0].ocean.port = { name: '高雄港', distKm: 3 }; })).error, null);
 });
+
+test('量浪中間值或平均不是數字：整份拒絕', () => {
+  const withWave = (w) => (o) => { o.segments[0].wave = { A: 1, T: 6, R: 3, waves: 12, quality: '好', t: 1, ...w }; };
+  assert.equal(loadState(tamper(withWave({ Hmed: 0.7, Hmean: 0.72 }))).error, null);
+  assert.match(loadState(tamper(withWave({ Hmed: '0.7' }))).error, /格式不對/);
+  assert.match(loadState(tamper(withWave({ Hmean: {} }))).error, /格式不對/);
+});

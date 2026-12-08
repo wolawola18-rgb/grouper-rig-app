@@ -37,7 +37,7 @@ function validSeg(g) {
   if (g.end != null && (!isNum(g.end.t) || !isPos(g.end.pos))) return false;
   if (!['method', 'rig', 'terrain'].every((k) => isStr(g[k])) || !numOrNull(g.flowManual)) return false;
   const w = g.wave;
-  if (w != null && !(isNum(w.A) && isNum(w.T) && isNum(w.R) && isNum(w.waves) && QUALITIES.includes(w.quality) && isNum(w.t))) return false;
+  if (w != null && !(isNum(w.A) && numOrNull(w.Hmed) && numOrNull(w.Hmean) && isNum(w.T) && isNum(w.R) && isNum(w.waves) && QUALITIES.includes(w.quality) && isNum(w.t))) return false;
   const o = g.ocean;
   if (!o || !STATUSES.includes(o.status) || (o.reason != null && !isStr(o.reason))) return false;
   if (o.status === '已補') {
@@ -192,7 +192,8 @@ export function setPosition(s, ref, pos) {
 
 export function setWave(s, id, r, t) {
   const seg = findSeg(s, id);
-  if (seg && r && r.ok) seg.wave = { A: r.A, T: r.T, R: r.R, waves: r.waves, quality: r.quality, t };
+  // A：最高三分之一的平均（示性值，海上用）；Hmed、Hmean：中間值和平均（陸上用已知高度驗證時比這兩個）
+  if (seg && r && r.ok) seg.wave = { A: r.A, Hmed: r.Hmed ?? null, Hmean: r.Hmean ?? null, T: r.T, R: r.R, waves: r.waves, quality: r.quality, t };
 }
 
 // ── 海況 ──
@@ -331,6 +332,8 @@ export const SEG_COLUMNS = [
   { label: '模型流向（來向，度）', get: (r) => fromDir(r.curDir) },
   { label: '模型流向（來向）', get: (r) => compass8(fromDir(r.curDir)) },
   { label: '量浪上下起伏（公尺）', get: (r) => (r.wave ? Math.round(r.wave.A * 100) / 100 : null) },
+  { label: '量浪中間值（公尺）', get: (r) => (r.wave && r.wave.Hmed != null ? Math.round(r.wave.Hmed * 100) / 100 : null) },
+  { label: '量浪平均（公尺）', get: (r) => (r.wave && r.wave.Hmean != null ? Math.round(r.wave.Hmean * 100) / 100 : null) },
   { label: '量浪週期（秒）', get: (r) => (r.wave ? Math.round(r.wave.T * 10) / 10 : null) },
   { label: '量浪晃動角度（度）', get: (r) => (r.wave ? Math.round(r.wave.R * 10) / 10 : null) },
   { label: '量浪道數', get: (r) => (r.wave ? r.wave.waves : null) },

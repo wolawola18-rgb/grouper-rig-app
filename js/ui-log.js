@@ -377,7 +377,7 @@ function openEdit(id, from) {
     `潮汐：${row.tideName}，農曆 ${row.lunar}${row.tideLabel ? `，開始時 ${row.tideLabel}` : ''}`,
     oceanText(g),
     seaLine(g) || '',
-    g.wave ? `量浪：起伏 ${num(g.wave.A, 2)} 公尺、週期 ${num(g.wave.T)} 秒、晃動 ${num(g.wave.R)} 度、品質${g.wave.quality}` : '量浪：沒量',
+    g.wave ? `量浪：起伏 ${num(g.wave.A, 2)} 公尺${g.wave.Hmed != null ? `（中間值 ${num(g.wave.Hmed, 2)}）` : ''}、週期 ${num(g.wave.T)} 秒、晃動 ${num(g.wave.R)} 度、品質${g.wave.quality}` : '量浪：沒量',
     row.drift ? `漂流：${row.drift.distM} 公尺、${row.drift.speedKn} 節${row.drift.bearing == null ? '（移動距離比定位誤差小，不算方向）' : `、從${col('漂流方向（來向）')}來`}` : '',
     `開始位置：${g.start.pos ? `${g.start.pos.lat.toFixed(5)}, ${g.start.pos.lon.toFixed(5)}（精度 ${g.start.pos.acc} 公尺）` : '沒有'}`,
     `結束位置：${g.end && g.end.pos ? `${g.end.pos.lat.toFixed(5)}, ${g.end.pos.lon.toFixed(5)}（精度 ${g.end.pos.acc} 公尺）` : '沒有'}`,
@@ -502,10 +502,13 @@ function onMeasure() {
       save();
       $('wave-result').innerHTML = `<dl class="res">
         <dt>上下起伏</dt><dd>${num(result.A, 2)} 公尺</dd>
+        <dt>中間值</dt><dd>${num(result.Hmed, 2)} 公尺</dd>
+        <dt>平均</dt><dd>${num(result.Hmean, 2)} 公尺</dd>
         <dt>週期</dt><dd>${num(result.T)} 秒</dd>
         <dt>晃動角度</dt><dd>${num(result.R)} 度</dd>
         <dt>量到的浪</dt><dd>${result.waves} 道</dd>
         <dt>品質</dt><dd>${esc(result.quality)}</dd></dl>
+        <p class="note">上下起伏：最高三分之一浪的平均高度（示性值），海上看這個。中間值：每道浪由小排到大取正中間。平均：所有浪的平均。在陸地上拿手機在兩個已知高度之間移動來驗證時，用中間值和捲尺比。</p>
         <p class="note">已寫進第 ${segNo(waveSeg)} 段。品質「不好」也照存，分析時可以篩掉。</p>`;
     },
   });
@@ -621,6 +624,13 @@ async function renderHelp() {
     }
   } catch { /* 保留預設文字 */ }
   $('help-storage').textContent = txt;
+  // 版本號＝離線快取的名稱（sw.js 的 grouper-版本號），用來確認手機是不是已經換成新版
+  let ver = '版本：沒有離線快取（第一次打開，或不是從主畫面開）。';
+  try {
+    const k = (await caches.keys()).find((x) => x.startsWith('grouper-'));
+    if (k) ver = `版本：${k.slice('grouper-'.length)}`;
+  } catch { /* 保留預設文字 */ }
+  $('help-version').textContent = ver;
 }
 
 // ── 新版本 ──
